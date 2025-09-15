@@ -1,0 +1,121 @@
+import os, zipfile, shutil
+from pathlib import Path
+
+# try to use Pillow if installed, otherwise fallback
+try:
+    from PIL import Image, ImageDraw, ImageFont
+except ImportError:
+    Image = None
+
+BASE = Path.cwd()
+OUT_DIR = BASE / "portfolio_final"
+LOGOS_DIR = OUT_DIR / "logos"
+ZIP_PATH = BASE / "portfolio_final.zip"
+PHOTO_SRC = BASE / "favicon.png"   # place your photo in same folder, name it favicon.png
+
+# reset
+if OUT_DIR.exists():
+    shutil.rmtree(OUT_DIR)
+OUT_DIR.mkdir()
+LOGOS_DIR.mkdir()
+
+# final index.html
+index_html = """<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1"/>
+  <title>Portfolio • Aneesh D</title>
+  <style>
+    :root{--muted:#94a3b8}
+    body{margin:0;font-family:Inter,system-ui,Arial;background:#0b0f19;color:#eaeaea;text-align:center}
+    .wrap{max-width:1100px;margin:32px auto;padding:0 20px}
+    .hero{display:flex;gap:24px;align-items:center;flex-wrap:wrap;justify-content:center}
+    .text{flex:1 1 380px}
+    .intro{color:var(--muted);margin:0 0 6px}
+    .headline{font-size:2.4rem;margin:0 0 8px;font-weight:700}
+    .tagline{color:var(--muted);margin:0 0 18px}
+    .tools{margin-top:28px;display:flex;gap:12px;flex-wrap:wrap;align-items:center;justify-content:center}
+    .tools img{width:56px;height:56px;object-fit:contain;border-radius:8px;filter:grayscale(100%);transition:filter .3s ease}
+    .tools img:hover{filter:grayscale(0%)}
+    .project-link{margin-top:32px}
+    .project-link a{display:inline-block;padding:12px 24px;background:linear-gradient(90deg,#ff7b00,#ff3d00);color:#fff;font-weight:bold;text-decoration:none;border-radius:8px;box-shadow:0 0 10px rgba(255,123,0,0.5);transition:all .3s ease}
+    .project-link a:hover{box-shadow:0 0 20px rgba(255,123,0,0.9);transform:translateY(-2px)}
+    footer{margin:48px 0 24px;color:#9aa4b2;font-size:.95rem;text-align:center}
+    .profile{margin-top:20px}
+    .profile img{width:220px;border-radius:50%}
+    @media(min-width:1000px){.headline{font-size:3rem}}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="hero">
+      <div class="text">
+        <p class="intro">I am Aneesh D 👋</p>
+        <h1 class="headline">Creative Video Editor 🎬</h1>
+        <p class="tagline">Turning moments into stories ✨</p>
+
+        <div class="tools">
+          <img src="logos/capcut.png" alt="CapCut">
+          <img src="logos/premiere.png" alt="Premiere Pro">
+          <img src="logos/lightroom.png" alt="Lightroom">
+          <img src="logos/alightmotion.png" alt="Alight Motion">
+        </div>
+
+        <div class="project-link">
+          <a href="https://youtu.be/GgMjxrbHecU" target="_blank">▶ Watch on YouTube</a>
+        </div>
+
+        <div class="profile">
+          <img src="myphoto.png" alt="Aneesh D">
+        </div>
+      </div>
+    </div>
+
+    <footer>
+      📞 8123661145 | ✉️ 23bca115@caias.in <br>
+      © <span id="year"></span> Aneesh D
+    </footer>
+  </div>
+<script>document.getElementById('year').textContent = new Date().getFullYear();</script>
+</body>
+</html>
+"""
+(OUT_DIR / "index.html").write_text(index_html, encoding="utf-8")
+
+# photo
+if PHOTO_SRC.exists():
+    shutil.copy(PHOTO_SRC, OUT_DIR / "myphoto.png")
+else:
+    if Image:
+        img = Image.new("RGB",(800,800),(30,30,30))
+        d = ImageDraw.Draw(img)
+        fnt = ImageFont.load_default()
+        d.text((100,350),"Aneesh D",fill="white",font=fnt)
+        img.save(OUT_DIR/"myphoto.png")
+    else:
+        (OUT_DIR/"myphoto.png").write_bytes(b"")
+
+# logos
+def make_logo(name,text,color):
+    if Image:
+        img = Image.new("RGB",(200,200),color=color)
+        d = ImageDraw.Draw(img)
+        fnt = ImageFont.load_default()
+        w,h = d.textsize(text,font=fnt)
+        d.text(((200-w)/2,(200-h)/2),text,fill="white",font=fnt)
+        img.save(LOGOS_DIR/name)
+    else:
+        (LOGOS_DIR/name).write_bytes(b"")
+
+make_logo("capcut.png","CapCut",(0,0,0))
+make_logo("premiere.png","Pr",(102,0,204))
+make_logo("lightroom.png","Lr",(0,153,153))
+make_logo("alightmotion.png","AM",(0,102,102))
+
+# zip it
+with zipfile.ZipFile(ZIP_PATH,"w",zipfile.ZIP_DEFLATED) as zf:
+    for file in OUT_DIR.rglob("*"):
+        zf.write(file, arcname=file.relative_to(OUT_DIR))
+
+print("Created:", ZIP_PATH)
